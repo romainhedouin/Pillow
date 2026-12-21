@@ -4192,11 +4192,8 @@ class Exif(_ExifBase):
         self._loaded_exif: bytes | None = None
 
     def _fixup(self, value: Any) -> Any:
-        try:
-            if len(value) == 1 and isinstance(value, tuple):
-                return value[0]
-        except Exception:
-            pass
+        if isinstance(value, tuple) and len(value) == 1:
+            return value[0]
         return value
 
     def _fixup_dict(self, src_dict: MutableMapping[int, Any]) -> dict[int, Any]:

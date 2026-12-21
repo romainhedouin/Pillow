@@ -321,14 +321,13 @@ class ImageDraw:
             else:
                 self.draw.draw_lines(line, ink, width)
         if dash is None and joint == "curve" and width > 4:
-            points = self._normalize_coords(xy)
-            for i in range(1, len(points) - 1):
-                point = points[i]
+            for i in range(1, len(normalized_xy) - 1):
+                point = normalized_xy[i]
                 angles = [
                     math.degrees(math.atan2(end[0] - start[0], start[1] - end[1])) % 360
                     for start, end in (
-                        (points[i - 1], point),
-                        (point, points[i + 1]),
+                        (normalized_xy[i - 1], point),
+                        (point, normalized_xy[i + 1]),
                     )
                 ]
                 if angles[0] == angles[1]:
@@ -429,7 +428,7 @@ class ImageDraw:
             self.draw.draw_polygon(xy, ink, 0, 1, dash)
         elif width == 1:
             self.draw.draw_polygon(xy, ink, 0, width)
-        elif self.im is not None:
+        else:
             # To avoid expanding the polygon outwards,
             # use the fill as a mask
             mask = Image.new("1", self.im.size)
@@ -712,10 +711,9 @@ class ImageDraw:
                     color, mask = mask, mask.getband(3)
                     ink_alpha = struct.pack("i", ink)[3]
                     color.fillband(3, ink_alpha)
-                    if self.im is not None:
-                        self.im.paste(
-                            color, (x, y, x + mask.size[0], y + mask.size[1]), mask
-                        )
+                    self.im.paste(
+                        color, (x, y, x + mask.size[0], y + mask.size[1]), mask
+                    )
                 else:
                     self.draw.draw_bitmap((x, y), mask, ink)
 

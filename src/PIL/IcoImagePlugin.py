@@ -206,7 +206,7 @@ class IcoFile:
                 nb_color=nb_color,
                 reserved=s[3],
                 planes=i16(s, 4),
-                bpp=i16(s, 6),
+                bpp=bpp,
                 size=i32(s, 8),
                 offset=i32(s, 12),
                 dim=(width, height),
@@ -218,9 +218,8 @@ class IcoFile:
 
             self.entry.append(icon_header)
 
-        self.entry = sorted(self.entry, key=lambda x: x.color_depth)
         # ICO images are usually squares
-        self.entry = sorted(self.entry, key=lambda x: x.square, reverse=True)
+        self.entry.sort(key=lambda x: (-x.square, x.color_depth))
 
     def sizes(self) -> set[tuple[int, int]]:
         """

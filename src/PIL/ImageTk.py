@@ -219,7 +219,6 @@ class BitmapImage:
         if image is None:
             msg = "Image is required"
             raise ValueError(msg)
-        self.__mode = image.mode
         self.__size = image.size
 
         self.__photo = tkinter.BitmapImage(data=image.tobitmap(), **kw)
