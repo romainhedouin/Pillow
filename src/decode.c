@@ -158,12 +158,15 @@ _decode_cleanup(ImagingDecoderObject *decoder, PyObject *args) {
 extern Imaging
 PyImaging_AsImaging(PyObject *op);
 
+extern int
+PyImaging_ParseExtents(PyObject *extents, Imaging im, Py_ssize_t box[4]);
+
 static PyObject *
 _setimage(ImagingDecoderObject *decoder, PyObject *args) {
     PyObject *op, *extents = Py_None;
     Imaging im;
     ImagingCodecState state;
-    int x0, y0, x1, y1;
+    Py_ssize_t box[4];
 
     /* FIXME: should publish the ImagingType descriptor */
     if (!PyArg_ParseTuple(args, "O|O", &op, &extents)) {
@@ -173,38 +176,12 @@ _setimage(ImagingDecoderObject *decoder, PyObject *args) {
     if (!im) {
         return NULL;
     }
-    if (extents == Py_None) {
-        x0 = 0;
-        y0 = 0;
-        x1 = im->xsize;
-        y1 = im->ysize;
-    } else {
-        if (!PyTuple_Check(extents) || PyTuple_GET_SIZE(extents) != 4) {
-            PyErr_SetString(PyExc_ValueError, "invalid extents");
-            return NULL;
-        }
-        for (int i = 0; i < 4; i++) {
-            PyObject *extent = PyTuple_GetItem(extents, i);
-            if (!PyLong_Check(extent)) {
-                PyErr_SetString(PyExc_ValueError, "invalid extents");
-                return NULL;
-            }
-            int e = (int)PyLong_AsLong(extent);
-
-            if (i == 0) {
-                x0 = e;
-            } else if (i == 1) {
-                y0 = e;
-            } else if (i == 2) {
-                x1 = e;
-            } else {
-                y1 = e;
-            }
-        }
+    if (PyImaging_ParseExtents(extents, im, box) < 0) {
+        return NULL;
     }
+    Py_ssize_t x0 = box[0], y0 = box[1], x1 = box[2], y1 = box[3];
 
-    if (x0 < 0 || y0 < 0 || x1 <= x0 || y1 <= y0 || x1 > (int)im->xsize ||
-        y1 > (int)im->ysize) {
+    if (x0 < 0 || y0 < 0 || x1 <= x0 || y1 <= y0 || x1 > im->xsize || y1 > im->ysize) {
         PyErr_SetString(PyExc_ValueError, "tile cannot extend outside image");
         return NULL;
     }

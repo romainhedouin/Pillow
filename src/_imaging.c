@@ -191,6 +191,34 @@ PyImaging_AsImaging(PyObject *op) {
     return ((ImagingObject *)op)->image;
 }
 
+/* Parse the optional (x0, y0, x1, y1) extents passed to setimage. */
+int
+PyImaging_ParseExtents(PyObject *extents, Imaging im, Py_ssize_t box[4]) {
+    if (extents == Py_None) {
+        box[0] = 0;
+        box[1] = 0;
+        box[2] = im->xsize;
+        box[3] = im->ysize;
+        return 0;
+    }
+    if (!PyTuple_Check(extents) || PyTuple_GET_SIZE(extents) != 4) {
+        PyErr_SetString(PyExc_ValueError, "invalid extents");
+        return -1;
+    }
+    for (int i = 0; i < 4; i++) {
+        PyObject *extent = PyTuple_GET_ITEM(extents, i);
+        if (!PyLong_Check(extent)) {
+            PyErr_SetString(PyExc_ValueError, "invalid extents");
+            return -1;
+        }
+        box[i] = PyLong_AsSsize_t(extent);
+        if (box[i] == -1 && PyErr_Occurred()) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
 /* -------------------------------------------------------------------- */
 /* THREAD HANDLING                                                      */
 /* -------------------------------------------------------------------- */

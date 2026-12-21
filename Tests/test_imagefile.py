@@ -336,6 +336,21 @@ class TestImageFile:
             with pytest.raises(ValueError, match="invalid extents"):
                 ImageFile._save(im2, fp, [tile])
 
+    def test_huge_tile_extents(self) -> None:
+        # Extents that do not fit in a C int must not wrap around
+        im = Image.new("L", (2, 4))
+        decoder = Image._getdecoder("L", "raw", "L")
+        with pytest.raises((ValueError, OverflowError)):
+            decoder.setimage(im.im, (0, 0, 2**32 + 2, 4))
+
+        decoder = Image._getdecoder("L", "raw", "L")
+        with pytest.raises(OverflowError):
+            decoder.setimage(im.im, (0, 0, 2**70, 4))
+
+        encoder = Image._getencoder("L", "raw", "L")
+        with pytest.raises(OverflowError):
+            encoder.setimage(im.im, (0, 0, 2**70, 4))
+
     def test_no_format(self) -> None:
         buf = BytesIO(b"\x00" * 255)
 
