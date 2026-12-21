@@ -1252,6 +1252,7 @@ def _write_multiple_frames(
         chain = itertools.chain([im], append_images)
 
     im_frames: list[_Frame] = []
+    previous_im: Image.Image | None = None
     frame_count = 0
     for im_seq in chain:
         for im_frame in ImageSequence.Iterator(im_seq):
@@ -1270,15 +1271,15 @@ def _write_multiple_frames(
                 encoderinfo["blend"] = blend[frame_count]
             frame_count += 1
 
-            if im_frames:
+            if previous_im is not None:
                 previous = im_frames[-1]
                 if mode.startswith("I;16"):
                     delta = ImageChops.subtract_modulo(
                         Image.frombytes("LA", im.size, im_frame.tobytes()),
-                        Image.frombytes("LA", im.size, previous.im.tobytes()),
+                        Image.frombytes("LA", im.size, previous_im.tobytes()),
                     )
                 else:
-                    delta = ImageChops.subtract_modulo(im_frame, previous.im)
+                    delta = ImageChops.subtract_modulo(im_frame, previous_im)
                 bbox = delta.getbbox(alpha_only=False)
                 if not bbox and "duration" in encoderinfo:
                     new_duration = (
@@ -1291,6 +1292,10 @@ def _write_multiple_frames(
                         continue
             else:
                 bbox = None
+            previous_im = im_frame
+            if bbox and bbox != (0, 0, *im_frame.size):
+                # Only keep the changed region
+                im_frame = im_frame.crop(bbox)
             im_frames.append(_Frame(im_frame, bbox, encoderinfo))
 
     if len(im_frames) == 1 and not default_image:
@@ -1321,7 +1326,6 @@ def _write_multiple_frames(
             bbox = (0, 0, *im_frame.size)
         else:
             bbox = frame_data.bbox
-            im_frame = im_frame.crop(bbox)
         size = im_frame.size
         encoderinfo = frame_data.encoderinfo
         frame_duration = encoderinfo.get("duration", 0)
